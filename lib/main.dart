@@ -4,6 +4,7 @@ import 'package:android_alarm_manager_plus/android_alarm_manager_plus.dart';
 import 'package:flutter/material.dart';
 
 import 'pages/home_page.dart';
+import 'pages/privacy_page.dart';
 import 'scheduler/scheduler.dart';
 
 /// 全局导航 key（通知点击后跳转播放页）
@@ -27,14 +28,32 @@ Future<void> main() async {
     debugPrint('定时调度初始化失败（不影响主界面）: $e');
   }
 
-  runApp(const ScheduledPlayerApp());
+  // 首次启动隐私政策确认（华为「用户隐私」审核意见整改）：
+  // 未同意前只显示隐私页，不进入任何功能页；同意状态持久化。
+  bool privacyAgreed = false;
+  try {
+    privacyAgreed = await PrivacyGatePage.isAgreed();
+  } catch (e) {
+    debugPrint('隐私状态读取失败（按未同意处理）: $e');
+  }
+
+  runApp(ScheduledPlayerApp(privacyAgreed: privacyAgreed));
 
   // 通知渠道 + 权限 + 自检 + 首次调度（幂等，失败只影响后台触发）
   unawaited(Scheduler.init());
 }
 
-class ScheduledPlayerApp extends StatelessWidget {
-  const ScheduledPlayerApp({super.key});
+class ScheduledPlayerApp extends StatefulWidget {
+  const ScheduledPlayerApp({super.key, required this.privacyAgreed});
+
+  final bool privacyAgreed;
+
+  @override
+  State<ScheduledPlayerApp> createState() => _ScheduledPlayerAppState();
+}
+
+class _ScheduledPlayerAppState extends State<ScheduledPlayerApp> {
+  late bool _agreed = widget.privacyAgreed;
 
   @override
   Widget build(BuildContext context) {
@@ -47,7 +66,11 @@ class ScheduledPlayerApp extends StatelessWidget {
         useMaterial3: true,
         scaffoldBackgroundColor: const Color(0xFFE8F6FC),
       ),
-      home: const HomePage(),
+      home: _agreed
+          ? const HomePage()
+          : PrivacyGatePage(
+              onAgreed: () => setState(() => _agreed = true),
+            ),
     );
   }
 }
