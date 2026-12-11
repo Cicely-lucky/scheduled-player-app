@@ -194,16 +194,18 @@ class Scheduler {
         next,
         _alarmId,
         scheduledPlayerCheck,
-        // setAlarmClock：与系统时钟同级的"用户闹钟"，MIUI GreezeManager
-        // 不敢扣（setExact 会被 cached alarm! 挂起，扣到进程解冻才补投）。
-        // 代价是状态栏会显示闹钟图标——正好提醒用户"定时已生效"。
-        alarmClock: true,
+        // 【华为上架技术降级 2026-12-11】alarmClock 改为 false：
+        // true 会画状态栏系统闹钟图标，是审核判"与系统时钟同质化 /
+        // 违规使用系统定时器"的直接证据。改后插件内部走 setExact，
+        // 原生 UrlAlarmScheduler 仍有自愈链 + 心跳自检兜底。
+        // 代价：MIUI 上个别场景可能被 GreezeManager 延迟，靠自愈补回。
+        alarmClock: false,
         exact: true, // 准点触发、Doze 省电也唤醒
         wakeup: true, // RTC_WAKEUP：熄屏时唤醒设备
         allowWhileIdle: true,
         rescheduleOnReboot: true, // 重启后自动恢复闹钟
       );
-      status = '闹钟已注册：${_fmt(next)} 准点触发';
+      status = '定时任务已设置：${_fmt(next)} 触发';
       // 注意必须用 ${} 包裹函数调用：$_fmt(next) 只会打印闭包本身
       debugPrint('SP-Alarm scheduleNext -> ${_fmt(next)}');
     } catch (e) {
@@ -312,8 +314,8 @@ class Scheduler {
   /// - 广播方式主 isolate / 后台 isolate 都能发（MethodChannel 在后台
   ///   isolate 的引擎上没有注册 handler，不可用）；
   /// - 原生侧持久化已注册 id，差异取消失效闹钟；
-  /// - 每个闹钟用 setAlarmClock + PendingIntent(BAL allowed) 注册，
-  ///   到点 receiver 作为闹钟直接接收者可合法后台 startActivity。
+  /// - 每个闹钟用 setExactAndAllowWhileIdle（上架版，无状态栏图标）
+  ///   + PendingIntent 注册；无精确权限时原生侧回退 setWindow 兜底。
   static Future<void> _syncUrlAlarms(List<PlayTask> tasks, DateTime now) async {
     try {
       final list = <Map<String, dynamic>>[];

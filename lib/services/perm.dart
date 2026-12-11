@@ -33,4 +33,23 @@ class Perm {
       return false;
     }
   }
+
+  /// 【上架版】精确闹钟权限是否已授予（Android 12+/API 31+）。
+  /// 移除 USE_EXACT_ALARM 后必须靠此权限保证精确定时；未授予会退回窗口调度。
+  static Future<bool> canScheduleExact() async {
+    try {
+      return await _ch.invokeMethod<bool>('canScheduleExact') ?? true;
+    } on PlatformException {
+      return true;
+    }
+  }
+
+  /// 【上架版】跳转系统"精确闹钟"授权页
+  static Future<bool> requestExactAlarm() async {
+    try {
+      return await _ch.invokeMethod<bool>('requestExactAlarm') ?? false;
+    } on PlatformException {
+      return false;
+    }
+  }
 }

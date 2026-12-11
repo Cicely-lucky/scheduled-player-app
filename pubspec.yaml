@@ -1,7 +1,7 @@
 name: scheduled_player_app
-description: "小云闹钟：定时打开网址 / 定时播放音视频文件，支持循环播放与锁定时长"
+description: "小云定时听：按时自动播放你指定的网址或音视频，专为英语听力、晨间伴学设计，支持循环播放与按时长停止"
 publish_to: 'none'
-version: 1.0.0+2
+version: 1.0.0+3
 
 environment:
   sdk: '>=3.0.0 <4.0.0'

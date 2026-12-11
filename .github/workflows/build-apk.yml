@@ -6,7 +6,8 @@ name: Build APK
 #   2. 手动触发：仓库 Actions 页面 → 选中本工作流 → Run workflow
 on:
   push:
-    branches: [main]
+    # huawei-store 为上架专用分支（小云定时听），main 为自用版（小云闹钟）
+    branches: [main, huawei-store]
   workflow_dispatch:
 
 jobs:

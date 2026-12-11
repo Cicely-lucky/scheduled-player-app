@@ -86,7 +86,7 @@ class PrivacyGatePage extends StatelessWidget {
                   const SizedBox(height: 18),
                   const Center(
                     child: Text(
-                      '欢迎使用小云闹钟',
+                      '欢迎使用小云定时听',
                       style: TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.w800,

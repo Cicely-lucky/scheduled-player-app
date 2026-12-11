@@ -7,7 +7,7 @@ import '../storage/task_store.dart';
 import 'create_page.dart';
 import 'detail_page.dart';
 
-/// 小云闹钟首页
+/// 小云定时听首页
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
 
@@ -19,6 +19,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   List<PlayTask> _tasks = [];
   bool _loading = true;
   bool? _overlayOk;
+  bool? _exactOk;
 
   @override
   void initState() {
@@ -44,11 +45,23 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   Future<void> _checkPerm() async {
     final ok = await Perm.canDrawOverlays();
-    if (mounted && ok != _overlayOk) setState(() => _overlayOk = ok);
+    final exact = await Perm.canScheduleExact();
+    if (mounted) {
+      setState(() {
+        _overlayOk = ok;
+        _exactOk = exact;
+      });
+    }
   }
 
   Future<void> _goPermSettings() async {
     final opened = await Perm.requestOverlay();
+    if (!opened) await Perm.openAppDetails();
+  }
+
+  /// 跳转系统"精确闹钟"授权页（上架版：移除 USE_EXACT_ALARM 后需用户手动授予）
+  Future<void> _goExactSettings() async {
+    final opened = await Perm.requestExactAlarm();
     if (!opened) await Perm.openAppDetails();
   }
 
@@ -125,6 +138,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                   const SizedBox(height: 8),
                   _buildHeader(),
                   const SizedBox(height: 18),
+                  if (_exactOk == false) ...[
+                    _buildExactAlarmBanner(),
+                    const SizedBox(height: 14),
+                  ],
                   if (_overlayOk == false) ...[
                     _buildPermBanner(),
                     const SizedBox(height: 14),
@@ -195,7 +212,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                '小云闹钟',
+                '小云定时听',
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w800,
@@ -204,7 +221,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               ),
               const SizedBox(height: 2),
               Text(
-                '学习搭子 · 准时唤醒你',
+                '到点自动播放 · 你的听力搭子',
                 style: TextStyle(
                   fontSize: 12,
                   color: Color(0xFF0F172A).withOpacity(0.45),
@@ -234,6 +251,62 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           ],
         ),
       ],
+    );
+  }
+
+  /// 精确闹钟权限提示（上架版：移除 USE_EXACT_ALARM 后需手动授予，否则定时不精确）
+  Widget _buildExactAlarmBanner() {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFFEFF6FF),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFF93C5FD)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(
+            children: [
+              Icon(Icons.alarm_on_rounded, color: Color(0xFF2563EB), size: 18),
+              SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  '开启"精确闹钟"以准时播放',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF2563EB),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            '系统默认限制后台定时精度。请开启精确闹钟权限，保证到点准时播放。',
+            style: TextStyle(fontSize: 12, color: Color(0xFF0F172A)),
+          ),
+          const SizedBox(height: 10),
+          Align(
+            alignment: Alignment.centerRight,
+            child: GestureDetector(
+              onTap: _goExactSettings,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 7),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF2563EB),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: const Text(
+                  '去开启',
+                  style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 

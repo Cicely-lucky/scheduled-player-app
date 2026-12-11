@@ -1,5 +1,7 @@
 package com.cici.scheduledplayer
 
+import android.app.AlarmManager
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -20,6 +22,9 @@ import io.flutter.plugin.common.MethodChannel
  * - canDrawOverlays：检测悬浮窗权限（AOSP 标准 API，MIUI 同样生效）
  * - requestOverlay：跳转系统"在其他应用上层显示"设置页
  * - openAppDetails：跳转应用详情页（引导用户开 MIUI 专属权限）
+ * - canScheduleExact / requestExactAlarm：【上架版新增】精确闹钟权限检测与
+ *   授权跳转。移除 USE_EXACT_ALARM 后，Android 12+ 需用户手动授予
+ *   SCHEDULE_EXACT_ALARM 才能精确触发，故提供入口引导。
  */
 class MainActivity : FlutterActivity() {
 
@@ -55,6 +60,29 @@ class MainActivity : FlutterActivity() {
                                 Uri.parse("package:$packageName")
                             )
                         ))
+                    }
+                    "canScheduleExact" -> {
+                        // API 31+ 提供 canScheduleExactAlarms()；以下版本默认可精确
+                        val ok = if (Build.VERSION.SDK_INT >= 31) {
+                            val am = applicationContext.getSystemService(Context.ALARM_SERVICE)
+                                as? AlarmManager
+                            am?.canScheduleExactAlarms() ?: true
+                        } else {
+                            true
+                        }
+                        result.success(ok)
+                    }
+                    "requestExactAlarm" -> {
+                        // 直达系统"精确闹钟"授权页（API 31+）；低版本无需授权直接成功
+                        if (Build.VERSION.SDK_INT >= 31) {
+                            val ok = startSettingsPage(
+                                Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                                    Uri.parse("package:$packageName"))
+                            )
+                            result.success(ok)
+                        } else {
+                            result.success(true)
+                        }
                     }
                     else -> result.notImplemented()
                 }

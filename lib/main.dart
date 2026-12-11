@@ -58,7 +58,7 @@ class _ScheduledPlayerAppState extends State<ScheduledPlayerApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: '小云闹钟',
+      title: '小云定时听',
       debugShowCheckedModeBanner: false,
       navigatorKey: navKey,
       theme: ThemeData(

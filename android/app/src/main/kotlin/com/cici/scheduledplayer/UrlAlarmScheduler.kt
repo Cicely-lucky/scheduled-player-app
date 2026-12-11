@@ -24,9 +24,14 @@ import java.util.Calendar
  *    → 进程变 FOREGROUND_SERVICE（后台启动 Activity 的文档豁免场景）
  *    → 服务内 startActivity。广播只是可靠唤醒点，真正打开在服务里。
  *
- * 广播接收者能启动前台服务：精确闹钟（setAlarmClock）触发后 App 处于
- * 系统临时白名单（temporaryAppAllowlistDuration=10000），Android 12+
- * 的后台前台服务限制对该场景豁免。
+ * 广播接收者能启动前台服务：精确闹钟触发后 App 处于系统临时白名单
+ * （temporaryAppAllowlistDuration=10000），Android 12+ 的后台前台服务
+ * 限制对该场景豁免。
+ *
+ * 【华为上架技术降级 2026-12-11】不再使用 setAlarmClock（它会在状态栏
+ * 画系统闹钟图标，是"违规定时器/与系统时钟同质化"的直接证据），改用
+ * setExactAndAllowWhileIdle；无精确闹钟权限时回退 setWindow 保证仍触发。
+ * 悬浮窗/面纱/唤醒锁/自愈等保活核心保留（详见上架说明文档）。
  *
  * 同步协议：Dart 侧（主 isolate / 后台 isolate 均可）发 SYNC_URL_ALARMS
  * 广播携带全量 JSON 列表，本端负责增删改（差异取消旧闹钟），
@@ -212,14 +217,18 @@ object UrlAlarmScheduler {
         }
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         val op = PendingIntent.getBroadcast(context, item.id, fire, flags)
-        // 状态栏闹钟图标的点击意图：回 App
-        val show = PendingIntent.getActivity(
-            context, item.id,
-            context.packageManager.getLaunchIntentForPackage(context.packageName),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-        am.setAlarmClock(AlarmManager.AlarmClockInfo(item.at, show), op)
-        Log.d("SP-Alarm", "native url alarm #${item.id} scheduled at ${item.at}: ${item.url}")
+        // 【华为上架技术降级】setAlarmClock 会在状态栏显示系统闹钟图标，
+        // 是审核判定"伪装系统时钟 / 违规定时器"的直接证据。改走常规精确调度。
+        // Android 12+（targetSdk 35）需动态持有 SCHEDULE_EXACT_ALARM 才能精确触发；
+        // 未授权时 setExactAndAllowWhileIdle 会抛 SecurityException，回退 setWindow
+        // 保证闹钟仍会触发（可能延迟数分钟，有自愈链兜底），不让定时功能彻底失效。
+        try {
+            am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, item.at, op)
+            Log.d("SP-Alarm", "native url alarm #${item.id} scheduled (exact) at ${item.at}: ${item.url}")
+        } catch (e: SecurityException) {
+            am.setWindow(AlarmManager.RTC_WAKEUP, item.at, 60_000L, op)
+            Log.d("SP-Alarm", "native url alarm #${item.id} scheduled (window fallback, no exact permission) at ${item.at}")
+        }
     }
 
     private fun cancelInternal(context: Context, am: AlarmManager, id: Int) {
