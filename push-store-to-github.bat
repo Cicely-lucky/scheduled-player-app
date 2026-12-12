@@ -1,6 +1,6 @@
 @echo off
 chcp 65001 >nul
-title Push HUAWEI-STORE (小云定时听) to GitHub
+title Push HUAWEI-STORE to GitHub
 cd /d "%~dp0"
 setlocal enabledelayedexpansion
 set GITEXE=C:\Users\jiayanli\.workbuddy\binaries\PortableGit\versions\1.2.0\cmd\git.exe
@@ -10,15 +10,13 @@ del push-store-log.txt 2>nul
 echo [%date% %time%] script started >> push-store-log.txt
 
 echo ==================================================
-echo   Push HUAWEI-STORE branch (小云定时听) to GitHub
-echo   Build triggers automatically -> download APK
+echo   Push HUAWEI-STORE branch to GitHub
+echo   Build triggers automatically, then download APK
 echo ==================================================
 echo.
 echo   1. Open: https://github.com/settings/tokens/new
-echo   2. Note: type  push-store
-echo      Expiration: 7 days
-echo   3. Check BOTH scopes:  [x] repo  and  [x] workflow
-echo      (workflow required: this branch changes CI file)
+echo   2. Note: push-store   Expiration: 7 days
+echo   3. Check BOTH scopes:  [x] repo   [x] workflow
 echo   4. Generate token and copy it (starts with ghp_ )
 echo.
 set /p TOKEN=Paste your token here, then press Enter:
@@ -58,9 +56,9 @@ set TOKEN=
 echo.
 if "!RESULT!"=="0" (
     echo   [SUCCESS] huawei-store pushed! Build started.
-    echo   Check status (about 5-10 min):
+    echo   Check status:
     echo   https://github.com/Cicely-lucky/scheduled-player-app/actions
-    echo   Download APK from "Artifacts" at the bottom of the latest run.
+    echo   Download APK from "Artifacts" of the latest run.
 ) else (
     echo   [FAILED] Push did not complete. See push-store-log.txt
 )
