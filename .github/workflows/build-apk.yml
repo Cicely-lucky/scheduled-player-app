@@ -12,10 +12,21 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     steps:
       - name: 检出代码
         uses: actions/checkout@v4
+
+      # 2026-12-12 修复：ubuntu-latest 镜像升级到 Ubuntu 26.04，默认 JDK 25
+      # （class file major version 69）。项目 Gradle 8.3 只支持到 JDK 21，
+      # 直接报 "Unsupported class file major version 69" 构建失败——与代码无关。
+      # 显式锁定 JDK 17（Flutter 3.24 + Gradle 8.3 的稳定组合），
+      # 并把 runs-on 固定到 22.04 防止镜像再漂移。
+      - name: 锁定 JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
 
       - name: 安装 Flutter
         uses: subosito/flutter-action@v2
